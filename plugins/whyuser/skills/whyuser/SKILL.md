@@ -245,9 +245,9 @@ and says whether the person's pages answer each one.
    `whyuser_update_buyer_question_catalog` (see "Editing"); tracking and
    pausing happen on the Buyer Questions page, since tracking prices the
    next refresh.
-3. A question that names no company is **vendor-agnostic**; never call it
-   "category". Prompts to track in AI-answer tools are
-   `scope='vendor_agnostic'`.
+3. A question that names no company is **Category**; one that names a
+   company (you or a rival) is **Branded**. Never call it "vendor-agnostic".
+   Prompts to track in AI-answer tools are `scope='category'`.
 4. **Whose wording.** `wording='asked'` is a buyer's own words. A question
    "from N questions" is WhyUser's wording, and one "written by <name>" is
    the team's. Never present either as a buyer quote: their quotes are how
@@ -256,6 +256,10 @@ and says whether the person's pages answer each one.
    question WhyUser wrote from the person's research, calls or trends because
    no buyer asked it where WhyUser can read: say "written from your data",
    cite `written_from`, and never count it as asked.
+   **Rivals.** A synthetic question never names a rival. A question a buyer
+   asked about a rival is listed only through its category version,
+   with the buyer's words as its quotes. Either way `from_rival` names the
+   rival it came from.
 5. **Checklist questions.** `origin: 'checklist'` (labelled "our checklist,
    not a buyer") is WhyUser's fixed checklist: what a role needs answered
    before buying (public pricing, caps, security proof, SLAs and so on).
@@ -285,15 +289,15 @@ and says whether the person's pages answer each one.
    ranking to track, or proof of what buyers read.
 10. **AI assistants.** WhyUser does not ask ChatGPT, Claude, Gemini or
    Perplexity from here, so never say whether they name or recommend the
-   company. To track that in an AI-answer tool, use the vendor-agnostic
-   questions (`scope='vendor_agnostic'`) as its prompts; the page's Export →
-   Prompt list gives them as a file.
+   company. To track that in an AI-answer tool, use the category questions
+   (`scope='category'`) as its prompts; the page's Export → Prompt list
+   gives them as a file.
 11. The search tool is read-only. `view='fields'` with `question_id` lists
    every stored field of one question, whether a person may change it (its
    `edit_as` name), its choices and whether it is locked. Changing,
    clearing, deleting, restoring, merging and pinning go through
    `whyuser_update_buyer_question` (see "Editing"). Uploading questions and
-   writing vendor-agnostic versions happen on the Buyer Questions page
+   writing category versions happen on the Buyer Questions page
    (`refs.page`).
 12. **Fit and topic.** Each question carries whether answering it takes one
    short factual answer (FAQ) or an article (content), and its topic. Both
@@ -345,6 +349,14 @@ from there.
    ones. A wrong label is a person's edit: `whyuser_update_market_research`
    with `edit` and `set: {product_ids: [...]}` (at most 5; `[]` makes it
    company-wide). No refresh changes it back.
+5. **Findings about a rival.** Market research is about the company and its
+   market, so a finding about a tracked rival is said as the buyer need
+   behind it, naming no company; one with no need behind it (a rival's list
+   prices) is left out. Such a finding carries `generalized_from_rival`: say
+   it came from what buyers said about that rival; its quotes are the
+   original ones and name the rival. The rival-specific detail stays in that
+   rival's competitor review. `whyuser_get_research_evidence` shows the
+   original sentence (`generalized_from`).
 
 ## Editing
 
@@ -463,12 +475,20 @@ spends no credits.
    wrong one is removed.
    - **Profile:** `product_not_on_site` (a product the site no longer shows:
      ask before dismissing it), `product_without_rivals` (propose rivals for
-     it) and `rivals_over_limit` (which kept rival should be tracked instead,
-     never a sixth).
+     it), `rivals_over_limit` (which kept rival should be tracked instead,
+     never a sixth) and `rival_id_duplicate` (two rivals sharing one id:
+     correct the wrong one's `company`).
    - **Market research:** `label_unknown_product` (relabel or make it
      company-wide), `product_without_findings` (say so; no fix to make) and
      `unlabelled_share` (check the company-wide findings that name a
      product). Fix a label with `set: {product_ids: [...]}`.
+   - **Rival findings in market research:** a finding with
+     `generalized_from` is a rival finding said as a buyer need: check the
+     need is what its quotes imply, and `edit` its `text` with a need that
+     names no company when it is not. An edit whose text names the rival
+     corrects the original sentence, never the need. `rival_in_text` (a
+     finding whose text still names a tracked rival): `edit` its text to the
+     need it implies, or `remove` it (`off_topic`) when it implies none.
 4. **The audit question is the one question** after the target: one table
    of proposed fixes with the evidence each rests on, every row ticked.
 5. **Make only the ticked fixes** with the update tools (see "Editing") and
@@ -637,8 +657,10 @@ company's own voice, saved and audited. It follows "Workflows" below;
    (tick, untick, change a type or length; optionally who it is for, the
    call to action and anything to avoid). Then call again with `plan`.
 2. **Rival questions** suggest a comparison page with that rival and are
-   never ticked: offer to tick them. Only rivals the company tracks are in
-   the plan, and a piece names no other company.
+   never ticked: offer to tick them. A category question with
+   `from_rival` keeps its type; say it can also be a comparison page with
+   that rival. Only rivals the company tracks are in the plan, and a piece
+   names no other company.
 3. **Compiled questions** were written from the company's data: say so and
    never say a buyer asked one.
 4. **The voice guide.** A guideline link wins. Without one that opens, use
