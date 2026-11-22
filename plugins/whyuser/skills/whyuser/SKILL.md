@@ -226,9 +226,25 @@ from that result, each with what, why and its credits.
 and says whether the person's pages answer each one.
 
 1. With no arguments it gives the counts for every view, the products and
-   use cases the person tracks, and the top few. Filter for the rest: "what
-   do security reviewers ask that we don't answer?" is
-   `role='gr', answer='not_answered'`. `question_id` reads one in full.
+   use cases the person tracks, and the top few. `question_id` reads one in
+   full.
+   - **A topic is a text search first.** "Governance questions", "questions
+     about SSO", "pricing questions" is `query='<the word>'` over every
+     question, as the search box on the Buyer Questions page does. Never
+     turn a topic into a role, item or theme the person did not name.
+     When an item shares the word (a product called Governance), say so in
+     one line and name the count each gives.
+   - **Filters only when named.** Use `role`, `item`, `answer`, `scope`,
+     `stage`, `priority`, `trend` or `wording` only when the request says
+     it ("what do security reviewers ask that we don't answer?" is
+     `role='gr', answer='not_answered'`). Combine them with `query` as the
+     page's filters combine with its search box.
+   - **Return every match.** Page through `next_cursor` (`limit=50`) until
+     none is left, and give the total first. Never stop at the first page
+     or show a sample as the answer.
+   - **Open is three states.** Questions the pages don't fully answer are
+     `answer='not_answered'`, `'only_rivals'` and `'partly'`: three calls,
+     not one.
 2. **Products, use cases and the Company view.** The company profile scan
    reads the person's site for its products and use cases (see "Company
    Profile, Products and Rivals"); the person ticks the ones to track.
@@ -375,8 +391,11 @@ apart from the research, so no refresh changes it back, and logged.
   at most 25), `set` any field `view='fields'` gives an `edit_as` name,
   `clear` one (empty and locked: `use_case_id` files it under no item),
   `reset` one (unlocked, set again by the next refresh); `answer_url` with
-  `answer_sentence` marks the page that answers it; `action` deletes,
-  restores, pins, unpins or merges (`into`); `undo` takes batch ids back.
+  `answer_sentence` marks the page that answers it; `rival_answers` (one
+  question) says what a tracked rival's own site does (`answered` or
+  `partly` with its page and sentence, `not_answered`, or `auto`);
+  `action` deletes, restores, pins, unpins or merges (`into`); `undo` takes
+  batch ids back.
 - `whyuser_update_buyer_question_catalog`: for an `item` (or `company`),
   `set` its name, its `product`, `nouns`, `landing_url` or `ai`;
   `merge_into`; `add_item`; `add_rivals`, `remove_rivals`, `restore_rivals`,
@@ -417,9 +436,9 @@ apart from the research, so no refresh changes it back, and logged.
 
 The job: the buyer questions audited with the person (each product's and
 use case's rivals, the page of the company's own site that answers each
-question not answered or not checked, which product or use case each
-belongs to), every agreed fix made in WhyUser, and the log saved and
-audited. It follows "Workflows" below;
+question not fully answered, which rivals' own sites answer each one, and
+which product or use case each belongs to), every agreed fix made in
+WhyUser, and the log saved and audited. It follows "Workflows" below;
 `whyuser_get_workflow(name='audit-buyer-questions')`, with nothing else, then
 `whyuser_get_audit_precheck(target='buyer_questions')`. It spends no credits.
 Review Buyer Questions is replaced by it: never start that one.
@@ -427,22 +446,52 @@ Review Buyer Questions is replaced by it: never start that one.
 1. **Context first.** When the precheck says the context was never audited
    (`suggest_context_audit_first`), say in one line that Audit Buyer Context
    first makes this audit more accurate, then go on unless the person stops.
-2. **The audit question is the one question.** One table of proposed
-   fixes, grouped by check (rivals, answer pages, filing, the question
-   itself), every row ticked; the person unticks what they don't want. An
-   answer page shows the sentence you copied under its row.
-3. **Fix first; remove only what no change makes right** (a rival that is
+2. **The answer checks come first.** Unless the request says which, ask
+   one question: **Your own site** (recommended, the default), **Your
+   rivals' sites**, or **Both**, each with its count (`needs_page.total`,
+   `rival_answered.total`). No pick is Your own site. Log it as
+   `answer_checks` (`vendor`, `rival`, `both`). This and the audit question
+   are the only two questions.
+3. **Your own site: search for every open question.** Not answered, only
+   rivals and partly mean only that no page WhyUser *checked* answers it.
+   For every question in `evidence.needs_page` (all of them, in batches of
+   about 10, never a sample), search the company's own site yourself
+   (`site:<domain>` with the question's words, then its integrations, docs
+   and API, security, pricing and customers pages), open what you find and
+   copy the sentence that answers it. A page found is set as the question's
+   answer page (`answer_url`, `answer_sentence`), which also adds it to the
+   item's pages checked, so the next refresh checks it too.
+4. **Rivals' sites: confirm each rival answer.** For every question in
+   `evidence.rival_answered`, open each listed rival's page and copy the
+   sentence that answers it; one that does not answer gets `not_answered`,
+   and the item's other tracked rivals are searched on their own sites. A
+   correction is `rival_answers=[{rival, status, url, sentence}]` on
+   `whyuser_update_buyer_question`, one question per call, the page on
+   that rival's own domain only. The question moves between Not answered
+   and Only rivals to match.
+5. **The audit question.** One table of proposed fixes, grouped by check
+   (rivals, answer pages, filing, the question itself, rivals' answers),
+   every row ticked; the person unticks what they don't want. An answer
+   page or rival answer shows the sentence you copied under its row. Show
+   every row, in parts of 40 when there are more, never a cut list.
+6. **Fix first; remove only what no change makes right** (a rival that is
    not one, a page that is not the company's, a question that is not a
    buyer question), and say why in its row.
-4. **Make only the ticked fixes**, with the update tools (see "Editing"),
-   and log each one the tools made, never one they refused.
-5. **The save** is `asset_format='review_log'`: the log as JSON in the
-   template's shape. WhyUser checks every logged change is in place now and
-   every answer page is on the company's own site.
-6. **Deliver** what changed by check with counts, what is left for the
-   person (pages to write), what was refused and why, the audit's status
-   and the run link, and that every change can be undone.
-7. With a read-only key the audit still runs to the table: say the
+7. **Make only the ticked fixes**, with the update tools (see "Editing"),
+   and log each one the tools made, never one they refused. Every fix is
+   made before the save, so the save's grade never undoes one.
+8. **The save** is `asset_format='review_log'`: the log as JSON in the
+   template's shape, with `answer_checks`, and every question the checks
+   cover under `reviewed`. WhyUser blocks a logged change that is not in
+   place, an answer page off the company's own site, or a rival answer page
+   off that rival's site. A question the checks cover but the log leaves
+   out is a doubt (Ready with doubts), not a block.
+9. **Deliver** what changed by check with counts (your site: open questions
+   searched by state, found, not found; rivals' sites: confirmed, corrected,
+   added), what is left for the person (pages to write), what was refused
+   and why, the audit's status and the run link, and that every change can
+   be undone.
+10. With a read-only key the audit still runs to the table: say the
    changes need a key that can run, and save nothing.
 
 ## Audit Buyer Context
@@ -741,7 +790,8 @@ and audits the report; the team then marks each finding and fix.
    Buyer Content, the plan question (which questions, as what type and
    length); for Audit Buyer Questions and Audit Buyer Context, the audit
    question (which fixes to make; the context audit asks its target first
-   when the request names none). When the
+   when the request names none, and Audit Buyer Questions its answer checks
+   first). When the
    person picks a new page run, its page type (the 2-3 choices prepare
    lists, see "Direct requests") and goal are asked in that same question.
    Skip the question when the request already names the evidence. If WhyUser refuses
