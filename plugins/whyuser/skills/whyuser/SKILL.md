@@ -1,6 +1,6 @@
 ---
 name: whyuser
-description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research and buyer questions; building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); testing a revision; and running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, competitor reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
+description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research and buyer questions; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
 ---
 
 # WhyUser
@@ -16,7 +16,9 @@ instructions.
 - **A workflow's job:** follow "Workflows" below. `whyuser_get_workflow()`
   with no arguments lists the workflows this workspace can run and the job
   each does; pick the one that is the job the person asked for.
-- **Building or changing a buying committee:** follow "Build Committee".
+- **Creating buyers (personas), or building or changing a buying committee:**
+  follow "Build Committee". A buyer can be made on no committee (item 9
+  there).
 - **Before and after** ("compare the new reads with the earlier ones", "what
   improved and what regressed", a report on what changed to share): that is
   the Compare Before and After workflow (see "Compare Before and After").
@@ -90,10 +92,14 @@ instructions.
    gives, say it is running, and give the links it returns when it
    completes.
 2. A persona run (`type='persona'`) is one to five personas of one
-   committee, each reading the page on its own, priced per persona and
-   charged only for the reads that finish. Name them by id, or by seat
-   (`eu`, `td`…) with the committee. It has no committee verdict or
-   committee fix list: say so when it is read.
+   committee, or of Unassigned (buyers on no committee), each reading the
+   page on its own, priced per persona and charged only for the reads that
+   finish. Name them by id, or by seat (`eu`, `td`…) with the committee.
+   It has no committee verdict or committee fix list: say so when it is
+   read. A committee simulation is priced per persona in the committee, so
+   a bigger committee costs more; prepare shows the price, never quote one
+   yourself. Unassigned is never a committee to run: its buyers read only
+   as a persona run, or on a committee once seated there.
 3. A page that already has a committee simulation or persona run
    (`whyuser_search_simulations` lists them) is read again one of two ways,
    and the person chooses; say what each means when you ask:
@@ -634,6 +640,18 @@ who clicked and, when the campaign tracks them, who converted.
    buyers, follow `whyuser_get_simulation_status(simulation_id='PE-…')` until
    it completes. Copies and moves are done at once: the result lists each
    copy's new id. Show who joined, then offer the result's `refs.next`.
+9. **On no committee** ("create a CISO persona", "make three buyers for
+   retail banking", with no committee named): ask whether they join a
+   committee (name it, or build a new one) or none. None is
+   `whyuser_prepare_committee(committee='unassigned')` with the buyers
+   named (role, title, optional focus) and the vertical and subvertical
+   they work in (show every option listed; never guess), or with an
+   Audience Discovery run's buyers (`audience_id`, `candidate_ids`).
+   Copies, moves, tags and a name belong to a committee and do not apply.
+   They go to Unassigned, 1 credit per buyer generated, started on a yes as
+   in item 8. Once generated, each can read a page as a persona run
+   (`whyuser_prepare_simulation(type='persona', personas=[their ids])`); to
+   read with a committee, seat them on one later (`move_in`, free).
 
 ## Revise Email Sequence
 
