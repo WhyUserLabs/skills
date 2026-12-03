@@ -1,6 +1,6 @@
 ---
 name: whyuser
-description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research and buyer questions; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
+description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research and buyer questions; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
 ---
 
 # WhyUser
@@ -29,6 +29,9 @@ instructions.
   page"): that is the Write Buyer Content workflow (see "Write Buyer
   Content"). Reading the questions alone ("what do buyers ask?") stays
   "Buyer Questions".
+- **Adding buyer questions** ("add these questions to WhyUser", "upload the
+  questions in this report"): follow "Buyer Questions" item 14. Auditing
+  them afterwards is Audit Buyer Questions.
 - **Auditing buyer questions** ("review or audit our buyer questions", "fix
   the rivals and the missing page links", "are our questions under the right
   use cases?"): that is the Audit Buyer Questions workflow (see "Audit Buyer
@@ -318,9 +321,9 @@ and says whether the person's pages answer each one.
    every stored field of one question, whether a person may change it (its
    `edit_as` name), its choices and whether it is locked. Changing,
    clearing, deleting, restoring, merging and pinning go through
-   `whyuser_update_buyer_question` (see "Editing"). Uploading questions and
-   writing category versions happen on the Buyer Questions page
-   (`refs.page`).
+   `whyuser_update_buyer_question` (see "Editing"). Adding questions goes
+   through `whyuser_upload_buyer_questions` (item 14); writing category
+   versions happens on the Buyer Questions page (`refs.page`).
 12. **Fit and topic.** Each question carries whether answering it takes one
    short factual answer (FAQ) or an article (content), and its topic. Both
    come from the Buyer Questions refresh; a person can change the fit on
@@ -337,6 +340,26 @@ and says whether the person's pages answer each one.
    adds, removes, deletes and refreshes. **A Refresh costs 1 credit**: say
    so and get a yes before `confirm=true`. Delete asks the same way; the
    questions stay. The word is Refresh, never "check now".
+14. **Adding questions** (`whyuser_upload_buyer_questions`). Questions the
+   team has (a report, an RFP, sales notes) go in as rows, or as the
+   source's CSV. Before adding, check each against the list
+   (`whyuser_search_buyer_questions` with `query`): one already there is
+   not added again; say which question it is. When the source says who
+   answers a question, send it: `answer` (`answered`, `partly`,
+   `not_answered`: the company's own site), with `answer_url` and
+   `answer_sentence` copied word for word for answered or partly, and
+   `rivals` (`[{name, url, sentence}]`, each from that site's own page).
+   Those rows skip the search: WhyUser checks each sentence on its page and
+   writes them as given, locked. Rows without them are checked at the next
+   refresh. An upload never searches and spends no credits. Preview first,
+   always (`confirm=false`, the default; any key): show ONE table of every
+   row (the question, whether it joins a listed one, the answer and rivals
+   it carries, or "checked at the next refresh") and ask one question: add
+   as shown, or change rows. Add (`confirm=true`, a key that can run) only
+   on a yes, then say the upload's name, that an answerer nobody tracks is
+   kept for the audit, and offer Audit Buyer Questions. Uploaded rows are
+   the team's record (User defined): say "your team added", never "buyers
+   asked". Removing an upload is on the page (Upload, then Remove).
 
 ## Company Profile, Products and Rivals
 
@@ -382,8 +405,12 @@ from there.
 
 ## Editing
 
-Six tools change what WhyUser holds, as a person's edit: locked or kept
+Seven tools change what WhyUser holds, as a person's edit: locked or kept
 apart from the research, so no refresh changes it back, and logged.
+
+- `whyuser_upload_buyer_questions`: adds questions the team has, with who
+  answers each when the source says (see "Buyer Questions" item 14).
+  Preview first; never searches. The whole upload is removed on the page.
 
 - `whyuser_update_company_profile`: set (`{path: value}`) or clear (`[path]`)
   any field of the company profile. `whyuser_get_company_profile(
@@ -449,6 +476,11 @@ WhyUser, and the log saved and audited. It follows "Workflows" below;
 `whyuser_get_audit_precheck(target='buyer_questions')`. It spends no credits.
 Review Buyer Questions is replaced by it: never start that one.
 
+0. **After an upload.** Questions whose answer the file gave are locked,
+   set by the team: confirm the file's page and sentence (open the page)
+   instead of searching the site again, and propose adding an answerer the
+   upload kept as not tracked as a rival (within the rival limit). Rows the
+   file left without an answer are checked like any open question.
 1. **Context first.** When the precheck says the context was never audited
    (`suggest_context_audit_first`), say in one line that Audit Buyer Context
    first makes this audit more accurate, then go on unless the person stops.
