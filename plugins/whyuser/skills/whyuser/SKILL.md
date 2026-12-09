@@ -1,6 +1,6 @@
 ---
 name: whyuser
-description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research and buyer questions; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
+description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research, buyer questions and search demand; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
 ---
 
 # WhyUser
@@ -44,6 +44,11 @@ instructions.
 - **Refreshing the company profile** ("refresh our profile", "re-scan our
   products", "find rivals for our new product"): follow "Company Profile,
   Products and Rivals".
+- **What buyers search for** ("which keywords do buyers search?", "add a
+  seed keyword", "which questions have the most search volume?"): the
+  keywords are the profile's Search Demand (see "Company Profile, Products
+  and Rivals" item 6); their questions and demand are Buyer Questions (see
+  "Buyer Questions" item 15).
 - **One change the person names** ("set the docs link in our profile",
   "move this question to AI Gateway", "remove Tailscale as a rival"): make
   it directly with the update tools (see "Editing"), and start or save no
@@ -360,6 +365,20 @@ and says whether the person's pages answer each one.
    kept for the audit, and offer Audit Buyer Questions. Uploaded rows are
    the team's record (User defined): say "your team added", never "buyers
    asked". Removing an upload is on the page (Upload, then Remove).
+15. **Demand.** Each question can carry `demand`: `asked` (buyers who asked
+   it), `searched` (the company's own Search Console impressions, 90 days),
+   `volume` (monthly Google searches) and `ai_volume` (estimated monthly
+   use in questions to AI tools). Different units: never add them, and
+   never word a search as a person. Null means that source is not
+   connected, never zero. `searches` above 1 means `volume` and
+   `ai_volume` sum a cluster of searches that want the same answer, the
+   biggest named in `keyword`. A question labelled "from keywords" was
+   written from what buyers search for (the profile's Search Demand)
+   because no question covered it: say "written from search demand",
+   never that a buyer asked it. "Which questions have the most demand?" is
+   every match (item 1) ranked by `volume`, then `ai_volume`, with both
+   numbers shown. A search that is wrong for a question is rejected on the
+   Buyer Questions page (open the question, "Not this").
 
 ## Company Profile, Products and Rivals
 
@@ -378,10 +397,15 @@ from there.
    gets no competitor review; nothing is deleted. To track it, take another
    out first: WhyUser refuses a sixth. A person's pins, additions and
    removals win over every refresh.
-3. **Refresh** re-reads the site, re-scans products and use cases and finds
-   their rivals. Nothing runs it on a schedule; the person starts it.
+3. **Refresh** re-reads the site, re-scans products and use cases, finds
+   their rivals, then refreshes Search Demand (item 6). The workspace's
+   Company Profile automation may run it on a schedule (every 4 weeks for a
+   new workspace, unless its admin turned it off), for the same price as a
+   person's refresh; a person can also start one.
    `whyuser_prepare_profile_refresh` shows the price and whether it can
-   start (one refresh at a time); show the credits and ask one question.
+   start (one refresh at a time; `manual_off` when the workspace turned
+   manual refresh off: say an admin turns it on in Settings > Automations,
+   and start nothing); show the credits and ask one question.
    Start with `whyuser_start_profile_refresh(launch_id=…)` only on a yes,
    then follow `whyuser_get_simulation_status` (`VP-REFRESH-…`) at the pace
    it gives. What a person set (fields, products, locks, rivals) is kept.
@@ -402,6 +426,21 @@ from there.
    original ones and name the rival. The rival-specific detail stays in that
    rival's competitor review. `whyuser_get_research_evidence` shows the
    original sentence (`generalized_from`).
+6. **Search Demand** is part of the profile: seed phrases buyers type (from
+   the category, each product and use case, the team's own words, the
+   questions buyers ask, the company's name with "pricing", "vs" and so on),
+   expanded into the longer searches and AI questions that contain them.
+   `whyuser_get_company_profile(section='search_demand')` reads the seeds
+   by company, product and use case and the top keywords. `volume` is
+   monthly Google searches; `ai_volume` is an estimate of monthly use in
+   questions to AI tools. Both are estimates of searches, never people:
+   say "880 searches a month", never "880 buyers ask". Never add the two,
+   or either to `searched`. Give the market and the date the result names;
+   when it says older than 60 days, or names an error, say so, and that a
+   profile refresh updates it. A seed change is a person's edit
+   (`whyuser_update_company_profile` with `seeds`, see "Editing"): seeds
+   added or turned on are looked up at once, at no credit cost, and a
+   removed seed never comes back.
 
 ## Editing
 
@@ -418,6 +457,10 @@ apart from the research, so no refresh changes it back, and logged.
   group); a list item is `path.N`, a rival is `competitors.<name>`. `name`,
   `url`, `metadata` and `evidence_urls_checked` are read-only. A rival taken
   out of `competitors` is kept, marked removed, and never proposed again.
+  In a call of its own, `seeds` changes Search Demand: `add` (phrases, or
+  `{text, item_ids}` to file one under a product or use case), `on`, `off`,
+  `remove` (seed ids from `section='search_demand'`), `location_code`,
+  `language_code`. Never in the same call as `set` or `clear`.
   Products and each product's rivals change through
   `whyuser_update_buyer_question_catalog`; both land in the profile.
 - `whyuser_update_buyer_question`: for one or more questions (`question_ids`,
