@@ -26,7 +26,7 @@ Claude Code asks for your WhyUser MCP key and keeps it in your system's secure s
 **Claude desktop app** (two steps)
 
 1. Connect WhyUser. On the new key in WhyUser, open **Show client configuration**, copy **Claude Desktop** into `claude_desktop_config.json`, and restart Claude. It connects through the `mcp-remote` bridge, which needs Node. Skip this step if WhyUser is already a connector on your Claude account (below): connectors work in the desktop app too.
-2. Add the skill. Download [`dist/whyuser.zip`](dist/whyuser.zip). In Claude, open **Customize → Skills**, click **+**, then **Create skill → Upload a skill**, and choose the zip. Code execution must be on.
+2. Add the skill. Download [`dist/whyuser.zip`](dist/whyuser.zip). In Claude, open **Customize → Skills**, click **+**, then **Create skill → Upload a skill**, and choose the zip. Code execution must be on. This zip is a skill, not a plugin: uploading it where Claude asks for a plugin fails with a missing manifest. To upload a plugin (the skill plus the WhyUser server and the key prompt), use [`dist/whyuser-plugin.zip`](dist/whyuser-plugin.zip).
 
 **Claude on the web (and the desktop app, through your account)**
 
@@ -72,22 +72,28 @@ A single change is made directly, as your edit: WhyUser keeps it through every r
 .claude-plugin/marketplace.json                      the marketplace Claude Code adds
 plugins/whyuser/.claude-plugin/plugin.json           the plugin: the WhyUser server and the key prompt
 plugins/whyuser/skills/whyuser/SKILL.md              the skill
-dist/whyuser.zip                                     the same skill, packaged for upload to Claude (no server, no key)
+dist/whyuser.zip                                     the skill alone, for Upload a skill (no server, no key)
+dist/whyuser-plugin.zip                              the plugin, for a plugin upload: .claude-plugin/plugin.json and skills/ at its root
 ```
 
 ## Changing the plugin
 
-1. Edit `plugins/whyuser/skills/whyuser/SKILL.md`.
-2. Rebuild the zip from the repository root:
+1. Edit `plugins/whyuser/skills/whyuser/SKILL.md`. Its `description` must stay at most 1024 characters, or Claude refuses the upload. Check it:
 
    ```
-   rm -f dist/whyuser.zip
-   (cd plugins/whyuser/skills && zip -r -X ../../../dist/whyuser.zip whyuser)
+   awk '/^description:/{sub(/^description: */,""); print length($0)}' plugins/whyuser/skills/whyuser/SKILL.md
+   ```
+2. Rebuild both zips from the repository root, without .DS_Store files:
+
+   ```
+   rm -f dist/whyuser.zip dist/whyuser-plugin.zip
+   (cd plugins/whyuser/skills && zip -r -X ../../../dist/whyuser.zip whyuser -x '*.DS_Store')
+   (cd plugins/whyuser && zip -r -X ../../dist/whyuser-plugin.zip .claude-plugin skills -x '*.DS_Store')
    ```
 
 3. Raise `version` in `plugins/whyuser/.claude-plugin/plugin.json`. Claude Code users stay on the version they installed until it changes.
 
-   The server address (`mcpServers`) and the key prompt (`userConfig`) are in the same file. Skip step 2 when only those change: the zip holds the skill alone.
+   The server address (`mcpServers`) and the key prompt (`userConfig`) are in the same file. When only those change, rebuild just `dist/whyuser-plugin.zip`: `dist/whyuser.zip` holds the skill alone.
 
 4. Check it with `claude plugin validate .`
 

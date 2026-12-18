@@ -1,6 +1,6 @@
 ---
 name: whyuser
-description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research, buyer questions and search demand; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revised email sequence; running a WhyUser workflow end to end, saved and audited - Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases"), Audit Buyer Context ("audit our market research, reviews, profile or trends"), Buyer Question Gaps Report ("which buyer questions do we miss that Tailscale answers?") or Competitor Intel Report ("a competitive brief on Tailscale for our CRO"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
+description: Use for every request to WhyUser while its MCP server is connected: running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research, buyer questions and search demand; creating personas or building a committee; editing the company profile or buyer questions; adding buyer questions from a report, an RFP or notes; testing a revised email sequence; and running a WhyUser workflow end to end, saved and audited - Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Audit Buyer Questions, Audit Buyer Context ("audit our market research, reviews, profile or trends"), Buyer Question Gaps Report ("which questions do we miss that Tailscale answers?") or Competitor Intel Report ("a competitive brief on Tailscale"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files: only what goes through WhyUser is saved.
 ---
 
 # WhyUser
@@ -573,6 +573,10 @@ Review Buyer Questions is replaced by it: never start that one.
      manual check is where they are added. A rival answer the check found
      with no page or sentence (`rival_answer_unconfirmed`) is not proof:
      open the site and confirm or correct it.
+   - **Questions about the company itself** (its overage, its plan names;
+     `about_the_company` lists the ones that name it) have no rival answer:
+     skip them in this check, logged under `skipped`. A comparison with the
+     company is checked as usual.
    - **One site, several products.** Tailscale and Tailscale Funnel share
      tailscale.com: name the rival as the question's view tracks it, by
      `rival_id` when two views share a name.
@@ -644,11 +648,25 @@ spends no credits.
      `rival_same_company` (several products of one company: keep them, they
      are one rival in the reports) and `rivals_beyond_checks` (the order of
      the Company view's rivals decides which 3 WhyUser's check reads: ask
-     the person which come first).
+     the person which come first) and `rival_name_ambiguous` (a name another
+     company uses too, as "Funnel" pulled Funnel.io's reviews in: track it by
+     its full product name with its own site, or take it out when that is
+     already tracked).
    - **Competitor reviews:** one brief per product; open each finding's
      source before keeping it, and remove a claim the source does not make.
      A finding that is a claim about the company itself (not the rival) is
      kept for the Competitor Intel Report's claims to correct.
+     `rival_fact_to_check` (a rival's price, plan or limit said over 90 days
+     ago: check its pricing or docs today; out of date is `stale`),
+     `rival_weakness_as_objection` (a rival's own weakness filed as an
+     objection to the company: move it to `pain_points`) and
+     `source_on_test_host` (a quote from a site's test copy: keep it only if
+     the public page says the same, and ask Engineering to re-collect it).
+   - **After a refresh** (market research and competitor reviews): run the
+     precheck again. `orphaned_edit` (a correction that lost its finding:
+     make it again on the finding that says the same, or restore it) and
+     `readded_removed` (a claim taken out came back under a new key: take it
+     out the same way).
    - **Market research:** `label_unknown_product` (relabel or make it
      company-wide), `product_without_findings` (say so; no fix to make) and
      `unlabelled_share` (check the company-wide findings that name a
