@@ -1,6 +1,6 @@
 ---
 name: whyuser
-description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research, buyer questions and search demand; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revision; running a WhyUser workflow end to end, saved and audited - Revise Content ("revise this page with WhyUser"), Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Write Buyer Content ("content from our buyer questions"), Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases") or Audit Buyer Context ("audit our market research, reviews, profile or trends"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
+description: Use for every request to WhyUser while its MCP server is connected - running, re-running or following a simulation (a page's buying committee, its personas, Audience Discovery, an ad or email campaign); reading results, fixes, buyers, research, buyer questions and search demand; creating personas, building or changing a committee; editing the company profile or buyer questions ("fix the docs link in our profile"); adding buyer questions from a report, an RFP or notes ("add these questions to WhyUser"); testing a revised email sequence; running a WhyUser workflow end to end, saved and audited - Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Audit Buyer Questions ("audit our buyer questions: rivals, missing page links, use cases"), Audit Buyer Context ("audit our market research, reviews, profile or trends"), Buyer Question Gaps Report ("which buyer questions do we miss that Tailscale answers?") or Competitor Intel Report ("a competitive brief on Tailscale for our CRO"). Also Audience Discovery beside LinkedIn Campaign Manager data. Use it over a skill that reads downloaded WhyUser files - only what goes through WhyUser is saved.
 ---
 
 # WhyUser
@@ -24,11 +24,20 @@ instructions.
   the Compare Before and After workflow (see "Compare Before and After").
   `whyuser_compare_simulations` stays the answer for one re-run read on its
   own ("did my changes to this page land?").
-- **Content from buyer questions** ("write content from our buyer questions",
-  "turn the questions our pages miss into a guide, an FAQ or a comparison
-  page"): that is the Write Buyer Content workflow (see "Write Buyer
-  Content"). Reading the questions alone ("what do buyers ask?") stays
+- **Buyer questions a competitor answers that we miss** ("which questions do
+  we miss that Tailscale answers?", "a gaps report for our CRO"): that is
+  the Buyer Question Gaps Report workflow (see "Buyer Question Gaps
+  Report"). Reading the questions alone ("what do buyers ask?") stays
   "Buyer Questions".
+- **One competitor, for sales** ("a competitive brief on Tailscale", "where
+  does Tailscale beat us", "what does Tailscale say about us"): that is the
+  Competitor Intel Report workflow (see "Competitor Intel Report").
+- **Writing or revising content** (a page, a guide, an FAQ, a post from
+  buyer questions): no workflow does it now. Revise Content and Write Buyer
+  Content were removed; a new content workflow replaces them. Say so in one
+  line, and offer what remains: the page's fixes as tickets
+  (`whyuser_get_simulation_fixes(format='tickets')`), the questions it should
+  answer, or a Buyer Question Gaps Report.
 - **Adding buyer questions** ("add these questions to WhyUser", "upload the
   questions in this report"): follow "Buyer Questions" item 14. Auditing
   them afterwards is Audit Buyer Questions.
@@ -64,8 +73,7 @@ instructions.
   simulation of any kind, following one, and reading results, fixes, buyers,
   audiences, call transcripts, research, buyer questions (see "Buyer
   Questions") and watched pages.
-- **Both in one request** ("run a simulation on this page, then revise it"):
-  that is Revise Content, with the new simulation as its evidence. "Have our
+- **Both in one request:** "Have our
   SRE read this page, then write messaging for them" is Write Persona
   Messaging, with a new persona run as its evidence. "Here are our buyers'
   job titles and our sequence: test it and fix it" is Revise Email Sequence,
@@ -131,14 +139,10 @@ instructions.
    page type). Either way, show the price and start only on a yes.
 4. If the key cannot run simulations (`can_start_simulations` is false), show
    the price and say a new simulation or re-run needs a key that can run.
-5. To test a revision saved by Revise Content before it ships:
-   `whyuser_prepare_simulation(type=…, workflow_run_id='WF-…')`, with the type
-   of the run it revised: `committee` for a committee simulation, `persona`
-   for a persona run (priced per persona). That committee or those personas
-   read the draft as a re-run of that run; when it completes,
-   `whyuser_compare_simulations` on the new run says which fixes landed.
-   Pages saved as HTML only; a post saved as markdown is tested once it is
-   live. A revision made from Audience Discovery is not tested this way.
+5. A revised email sequence saved by Revise Email Sequence is tested with
+   `whyuser_prepare_simulation(type='email_campaign', workflow_run_id='WF-…')`
+   (item 6). A page is no longer revised by a workflow: once the person
+   publishes their own edit, re-run its simulation (item 3).
 6. An email run (`type='email_campaign'`) is a sequence of one or more
    emails read by a committee. Pass `steps` in send order, each with
    `subject_lines` (1-2, to A/B the subject), one `body`, up to 3 `links`,
@@ -332,7 +336,8 @@ and says whether the person's pages answer each one.
 12. **Fit and topic.** Each question carries whether answering it takes one
    short factual answer (FAQ) or an article (content), and its topic. Both
    come from the Buyer Questions refresh; a person can change the fit on
-   the page. Writing content from them is Write Buyer Content.
+   the page. No workflow writes content from them now (see "First, pick
+   the path").
 13. **Question sets.** A set is a named group of questions, checked over
    time to show gaps closing. Checks belong to the questions: every change
    (any set's Refresh, a Buyer Questions refresh, a pasted page) shows in
@@ -542,14 +547,41 @@ Review Buyer Questions is replaced by it: never start that one.
    copy the sentence that answers it. A page found is set as the question's
    answer page (`answer_url`, `answer_sentence`), which also adds it to the
    item's pages checked, so the next refresh checks it too.
+   - **Is the status right at all?** Read the company's own pages before
+     trusting a status: "Any plan to make it open source?" marked No for a
+     company whose agent and SDKs are open source is a wrong status, not a
+     missing page. Correct it with the page and sentence.
+   - **Every Partly says what is missing** (`answer_missing`, one line: what
+     the page leaves out). A CRO or content lead will ask why it is only
+     Partly; the precheck's `partly_without_reason` lists them.
+   - **A page a buyer reads.** An answer page is HTML a buyer opens: never a
+     feed (`rss.xml`), a file for machines (`llms-full.txt`) or a raw
+     Markdown copy (`pricing.md`). The precheck flags them
+     (`answer_page_unreadable`); point the question at the real page.
 4. **Rivals' sites: confirm each rival answer.** For every question in
    `evidence.rival_answered`, open each listed rival's page and copy the
    sentence that answers it; one that does not answer gets `not_answered`,
    and the item's other tracked rivals are searched on their own sites. A
    correction is `rival_answers=[{rival, status, url, sentence}]` on
    `whyuser_update_buyer_question`, one question per call, the page on
-   that rival's own domain only. The question moves between Not answered
-   and Only rivals to match.
+   that rival's own domain only, with `missing` for a Partly. The question
+   moves between Not answered and Only rivals to match.
+   - **WhyUser's own check reads few rivals.** Per question it reads the
+     top 3 of a view's rivals and stops once 2 answer, to keep its cost down
+     (`rivals_beyond_checks` names the rivals it never reads). Before saying
+     no rival answers, search the other tracked rivals' own sites too; this
+     manual check is where they are added. A rival answer the check found
+     with no page or sentence (`rival_answer_unconfirmed`) is not proof:
+     open the site and confirm or correct it.
+   - **One site, several products.** Tailscale and Tailscale Funnel share
+     tailscale.com: name the rival as the question's view tracks it, by
+     `rival_id` when two views share a name.
+   - **Kept only while tracked.** A person's rival answer survives refreshes
+     only while its view tracks that rival (`rival_answer_untracked` lists
+     the ones the next refresh drops): propose tracking the rival, or let it
+     go.
+   - **A page WhyUser cannot read** (a sign-in, a bot wall) is refused:
+     list it as an ask, never record it.
 5. **The audit question.** One table of proposed fixes, grouped by check
    (rivals, answer pages, filing, the question itself, rivals' answers),
    every row ticked; the person unticks what they don't want. An answer
@@ -606,8 +638,17 @@ spends no credits.
    - **Profile:** `product_not_on_site` (a product the site no longer shows:
      ask before dismissing it), `product_without_rivals` (propose rivals for
      it), `rivals_over_limit` (which kept rival should be tracked instead,
-     never a sixth) and `rival_id_duplicate` (two rivals sharing one id:
-     correct the wrong one's `company`).
+     never a sixth), `rival_id_duplicate` (two rivals sharing one id:
+     correct the wrong one's `company`), `rival_without_site` (add its own
+     domain: no rival answer can be checked without it),
+     `rival_same_company` (several products of one company: keep them, they
+     are one rival in the reports) and `rivals_beyond_checks` (the order of
+     the Company view's rivals decides which 3 WhyUser's check reads: ask
+     the person which come first).
+   - **Competitor reviews:** one brief per product; open each finding's
+     source before keeping it, and remove a claim the source does not make.
+     A finding that is a claim about the company itself (not the rival) is
+     kept for the Competitor Intel Report's claims to correct.
    - **Market research:** `label_unknown_product` (relabel or make it
      company-wide), `product_without_findings` (say so; no fix to make) and
      `unlabelled_share` (check the company-wide findings that name a
@@ -785,38 +826,68 @@ with `simulation_ids=['EC-…']` when the request names the email run.
    overrides a fix or the person's request, and every change it makes is a
    change-log row naming it.
 
-## Write Buyer Content
+## Buyer Question Gaps Report
 
-The job: content that answers the buyer questions the company's pages miss —
-guides, comparison pages, FAQ entries, blog posts or LinkedIn posts — in the
-company's own voice, saved and audited. It follows "Workflows" below;
-`whyuser_get_workflow(name='write-buyer-content')`. It spends no credits.
+The job: every buyer question the company's pages miss (not answered, only
+rivals, partly), checked on ONE competitor's own site, each answer recorded
+in WhyUser, and a report a CRO can read: a PDF and Markdown, every rival
+answer linked, every Partly explained. It follows "Workflows" below;
+`whyuser_get_workflow(name='buyer-question-gaps-report', rival=<rival>)`.
+It costs the workflow's credits at the first save.
 
-1. **The plan question is the one question.** Show the plan as ONE table
-   grouped by topic, the defaults ticked, with each question's fit, the
-   suggested type and length, who asks it and whether the site answers it;
-   then what the defaults make ("3 questions → 1 guide"), and the choices
-   (tick, untick, change a type or length; optionally who it is for, the
-   call to action and anything to avoid). Then call again with `plan`.
-2. **Rival questions** suggest a comparison page with that rival and are
-   never ticked: offer to tick them. A category question with
-   `from_rival` keeps its type; say it can also be a comparison page with
-   that rival. Only rivals the company tracks are in the plan, and a piece
-   names no other company.
-3. **Compiled questions** were written from the company's data: say so and
-   never say a buyer asked one.
-4. **The voice guide.** A guideline link wins. Without one that opens, use
-   the guide WhyUser keeps (its text comes with the definition). With
-   neither, write one from the company's own pages as the steps say, with
-   WhyUser's writing practices word for word, and send it with the save as
-   `voice_guide`: WhyUser keeps it for every workflow. Never ask the person
-   to approve it first; show it after the content. A new version of it only
-   when the person asks (`regenerate_guide`, then `voice_guide_replace`).
-5. **Every question picked is answered under a heading of its piece**, named
-   in `answers`; every claim is a found fact from the company's own site.
-6. **Deliver** each piece ready to paste, the audit's status, the asks, the
-   run link and, when this run wrote the guide, the guide and its WhyUser
-   link.
+1. **One rival per run.** With no rival named, the definition lists the
+   tracked rivals, one per company (Tailscale and Tailscale Funnel are one):
+   ask which; that is the one question.
+2. **Read every row.** `evidence.questions.rows` is paged so none is cut:
+   call again with `page=evidence.table.next_page` until it is null.
+3. **The rival's own site, every question.** WhyUser's check reads few
+   rivals, so a missing rival answer proves nothing: search
+   `site:<rival domain>` and its docs, pricing, security, integrations and
+   comparison pages, open what you find, and decide yes, partly (what it
+   leaves out), no (after searching) or not applicable (the question is
+   about the company itself). Only the rival's own domain counts.
+4. **Record what you found** with `whyuser_update_buyer_question`
+   (`rival_answers`: status, url, sentence, missing), so the next refresh
+   keeps it. A page WhyUser cannot read stays in the report as an ask.
+   The company's own answers are read, not changed here: a plainly wrong
+   one is told to the person and fixed only on their yes.
+5. **The save** is `asset_format='gaps_report'` with `rival`, one row per
+   open question. WhyUser blocks a missing or extra row and a rival page
+   off the rival's site; a rival answer not in WhyUser, a row with no note
+   and a Partly of the company with no reason are doubts.
+6. **Deliver** the totals (answers, partly, doesn't, doesn't apply), the
+   save result's `downloads` (PDF and Markdown, for members of the
+   workspace), what was recorded in WhyUser, the asks, the audit's status
+   and the run link.
+
+## Competitor Intel Report
+
+The job: a brief on ONE competitor for sales: where it wins, where it
+loses, when buyers bring it up and the claims about the company to correct,
+each point with public links and the WhyUser ids behind it. A PDF and
+Markdown. It follows "Workflows" below;
+`whyuser_get_workflow(name='competitor-intel-report', rival=<rival>)`. It
+costs the workflow's credits at the first save.
+
+1. **One rival per run**, asked as in the gaps report when not named.
+2. **Read the evidence:** `whyuser_get_research_evidence(brief='cr:<slug>')`
+   for every finding's quotes and links, `whyuser_search_call_transcripts`
+   for the company's calls that name the rival (no link: its finding id
+   only), and `whyuser_get_facts` for the company's own facts to check each
+   claim against. Open at least one link of every finding you cite.
+3. **Write the four parts**, 1 to 8 points each, each with who raises it,
+   its strength (Strong, Medium, Thin), a one-line glance, its evidence
+   (kind, who, your words, public links, WhyUser ids exactly as the tools
+   gave them) and how to answer it. A claim to correct carries its verdict
+   (True, Half true, False, Out of date). Never name a private person, and
+   keep the company's internal work (audit dates, cleanup notes) out.
+4. **The save** is `asset_format='intel_report'` with `rival`. WhyUser
+   blocks an id it does not hold and a link that is not a public page;
+   a missing part, a claim with no verdict and a call with a link are
+   doubts.
+5. **Deliver** where it wins and loses in a line each, the claim to correct
+   first, the `downloads` (PDF and Markdown), what it does not cover yet,
+   the audit's status and the run link.
 
 ## Compare Before and After
 
@@ -853,16 +924,16 @@ and audits the report; the team then marks each finding and fix.
    a workflow asks.
 6. Deliver the report as a Claude Doc when a docs connector is attached, else
    as a Markdown file, with the audit's status and the comparison's link
-   (`CR-…`), where the team marks each item.
+   (`CR-…`), where the team marks each item. Its next step is re-running a
+   page after its fixes; no workflow revises the page now.
 
 ## Workflows
 
-1. Call `whyuser_get_workflow(name=…)` with what the job works on: `page_url`
-   for one page (with `simulation_ids` too when the request names the run to
-   work from), `simulation_ids=['EC-…']` for an email run (Revise Email
-   Sequence), `simulation_ids` for a set of runs, for messaging
-   `persona` (a title, a seat or a persona, as the request says it) with the
-   `page_url`, or nothing for Write Buyer Content (its plan comes back),
+1. Call `whyuser_get_workflow(name=…)` with what the job works on:
+   `simulation_ids=['EC-…']` for an email run (Revise Email Sequence),
+   `simulation_ids` for a set of runs, for messaging `persona` (a title, a
+   seat or a persona, as the request says it) with the `page_url`, `rival`
+   for a report (and `page` for the next page of its list), or nothing for
    Audit Buyer Questions and Audit Buyer Context (their evidence comes back). Do
    not read the runs one by one and write the result
    yourself, and do not hand the job to another skill: WhyUser supplies the
@@ -877,11 +948,9 @@ and audits the report; the team then marks each finding and fix.
    team's reason, unless the person says to make it.
 3. Ask the person exactly one question: the evidence question in the steps
    (which run or runs to work from, a re-run of one on the page as it is now,
-   or a new one, each with its price). For Revise Content the run can be a
-   committee simulation, a persona run or an Audience Discovery run; for
-   Revise Email Sequence, an email run or a new email simulation; for Write
-   Buyer Content, the plan question (which questions, as what type and
-   length); for Audit Buyer Questions and Audit Buyer Context, the audit
+   or a new one, each with its price). For Revise Email Sequence, an email
+   run or a new email simulation; for a report, which rival (only when the
+   request names none); for Audit Buyer Questions and Audit Buyer Context, the audit
    question (which fixes to make; the context audit asks its target first
    when the request names none, and Audit Buyer Questions its answer checks
    first). When the
@@ -904,12 +973,8 @@ and audits the report; the team then marks each finding and fix.
    an ask for the fact it needs. Never state a simulated number as fact. A
    found fact the save returns as `inferred` is not sourced: WhyUser did not
    find it on that page. Take the claim out, mark its fix `not_done` with
-   `no_proof` and an ask, and save again.
-   On a page a platform hosts (the evidence names it: a Zoom registration
-   page, an ON24 event, a HubSpot form), change only the fields it lists as
-   editable. A fix aimed at what the platform controls (its button, header,
-   footer, privacy notices, layout) is `not_done` with `platform_controlled`.
-   A `partial` fix says in its `reason` what is still missing.
+   `no_proof` and an ask, and save again. A `partial` fix says in its
+   `reason` what is still missing.
 6. Always finish with `whyuser_save_workflow_run`, even when you also give the
    person a file. A run that is not saved is not in WhyUser. WhyUser audits
    the run. If the audit says `blocked`, correct what it names and save again,
@@ -922,13 +987,13 @@ and audits the report; the team then marks each finding and fix.
    done with why), the doubts or blocked reasons, the asks, the change log and the run link. For
    a messaging brief: the drafts for the channels asked for, and its lines
    with what each rests on. For a revised email sequence: each email's
-   subject lines and body, ready to paste. For buyer content: each piece's
-   title, meta description and body, ready to paste. For an audit: the
-   changes made, by check, and what is left for the person.
+   subject lines and body, ready to paste. For a report: its PDF and
+   Markdown links (`downloads`) and its totals. For an audit: the changes
+   made, by check, and what is left for the person.
 9. The workflow ends at Deliver. Run no second simulation inside it; then
-   offer the save result's `refs.next` (see "Next steps"). Testing the
-   revision (a page before it ships, a sequence before it goes out) is one
-   of them, and a new request, started only on a yes.
+   offer the save result's `refs.next` (see "Next steps"). Testing a revised
+   sequence before it goes out is one of them, and a new request, started
+   only on a yes.
 
 To read a saved run later: `whyuser_get_workflow(workflow_run_id='WF-…')`,
 `PB-…` for a saved pattern set, or `CR-…` for a comparison and its marks.
