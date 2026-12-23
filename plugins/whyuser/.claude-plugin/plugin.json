@@ -1,7 +1,7 @@
 {
   "name": "whyuser",
   "displayName": "WhyUser",
-  "version": "1.27.1",
+  "version": "1.27.10",
   "description": "Connects WhyUser's MCP server and is the way into WhyUser from Claude: runs simulations, reads results, builds buying committees, edits the company profile, buyer questions and research, and runs WhyUser workflows: Revise Email Sequence, Find Common Patterns, Compare Before and After, Write Persona Messaging, Audit Buyer Questions, Audit Buyer Context, Buyer Question Gaps Report and Competitor Intel Report.",
   "author": {
     "name": "WhyUser",
